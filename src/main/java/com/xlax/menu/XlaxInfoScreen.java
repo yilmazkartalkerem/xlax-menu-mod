@@ -36,10 +36,9 @@ public class XlaxInfoScreen extends Screen {
         super.render(ctx, mx, my, delta);
         int bx = (this.width - boxW()) / 2;
         int by = (this.height - boxH()) / 2;
-        ctx.fill(bx, by, bx + boxW(), by + boxH(), XlaxClient.EDGE);
-        ctx.fill(bx + 1, by + 1, bx + boxW() - 1, by + boxH() - 1, XlaxClient.BG);
+        XlaxClient.box(ctx, bx, by, boxW(), boxH(), XlaxClient.EDGE, XlaxClient.BG);
         ctx.drawCenteredTextWithShadow(this.textRenderer,
-                this.title.copy().formatted(Formatting.BOLD), this.width / 2, by + 16, XlaxClient.GOLD);
+                this.title.copy().formatted(Formatting.BOLD), this.width / 2, by + 16, XlaxClient.ORANGE);
         ctx.fill(bx + 20, by + 34, bx + boxW() - 20, by + 35, XlaxClient.EDGE);
         int y = by + 50;
         for (String line : lines) {
