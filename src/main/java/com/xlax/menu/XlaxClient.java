@@ -66,7 +66,9 @@ public class XlaxClient implements ClientModInitializer {
                 return;
             }
             if (!(screen instanceof GameMenuScreen)) {
-                themeSimpleScreen(screen, w, h);
+                if (!themeSimpleScreen(screen, w, h)) {
+                    themeGenericScreen(screen);
+                }
                 return;
             }
 
@@ -400,17 +402,17 @@ public class XlaxClient implements ClientModInitializer {
      * Sadece dugmelerden olusan basit menuleri (ornegin "Yerel Agda Paylas")
      * ayni kahverengi-turuncu tema ile cizer. Karmasik ekranlara dokunmaz.
      */
-    private static void themeSimpleScreen(Screen screen, int sw, int sh) {
+    private static boolean themeSimpleScreen(Screen screen, int sw, int sh) {
         List<ClickableWidget> btns = new ArrayList<>();
         for (ClickableWidget cw : Screens.getButtons(screen)) {
             if (cw instanceof TextWidget) continue;
             if (cw.getClass() == ButtonWidget.class || cw instanceof CyclingButtonWidget<?>) {
                 if (cw.getY() >= 0) btns.add(cw);
             } else {
-                return; // slider, yazi kutusu, liste vb. varsa dokunma
+                return false; // slider, yazi kutusu, liste vb. varsa dokunma
             }
         }
-        if (btns.size() < 2 || btns.size() > 14) return;
+        if (btns.size() < 2 || btns.size() > 14) return false;
 
         int minX = Integer.MAX_VALUE, maxX = 0, minY = Integer.MAX_VALUE, maxY = 0;
         Map<ClickableWidget, Look> looks = new LinkedHashMap<>();
@@ -434,6 +436,24 @@ public class XlaxClient implements ClientModInitializer {
             ctx.fill(px + 1, top + 26, px + pw - 1, top + 27, EDGE);
             for (Map.Entry<ClickableWidget, Look> e : looks.entrySet()) {
                 skin(ctx, e.getKey(), mx, my, e.getValue(), true);
+            }
+        });
+        return true;
+    }
+
+    /**
+     * Diger tum ekranlar (ana menu, dunya listesi, olum ekrani vb.):
+     * duz dugmeleri ve secenek dugmelerini ayni temayla boyar.
+     * Listeler, kaydirma cubuklari ve yazi kutulari henuz orijinal gorunumde kalir.
+     */
+    private static void themeGenericScreen(Screen screen) {
+        ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+            for (ClickableWidget cw : new ArrayList<>(Screens.getButtons(s))) {
+                if (!cw.visible || cw.getY() < 0 || cw instanceof TextWidget) continue;
+                if (cw.getClass() == ButtonWidget.class || cw instanceof CyclingButtonWidget<?>) {
+                    skin(ctx, cw, mx, my,
+                            ACCENT_KEYS.contains(keyOf(cw)) ? Look.ACCENT : Look.NORMAL, true);
+                }
             }
         });
     }
