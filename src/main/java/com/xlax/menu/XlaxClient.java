@@ -7,6 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.screen.Screen;
@@ -32,7 +33,7 @@ public class XlaxClient implements ClientModInitializer {
 
     public static final String SITE_URL = "https://xlaxmc.base44.app";
     public static final String WHATSAPP_URL = "https://whatsapp.com/channel/0029VbD7zcVCXC3LTkC21n1I";
-    public static final String VERSION = "v1.0.0";
+    public static final String VERSION = "v1.0.1";
 
     // Renk paleti (sicak kahverengi + turuncu)
     public static final int BG = 0xFF1C1712;
@@ -61,6 +62,10 @@ public class XlaxClient implements ClientModInitializer {
     public void onInitializeClient() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof XlaxInfoScreen) return;
+            if (screen instanceof TitleScreen) {
+                themeTitleScreen(screen, w, h);
+                return;
+            }
             if (screen instanceof OptionsScreen) {
                 themeOptionsScreen(client, screen, w, h);
                 return;
@@ -317,6 +322,75 @@ public class XlaxClient implements ClientModInitializer {
 
     private static final Set<String> ACCENT_KEYS = Set.of(
             "lanServer.start", "gui.done", "gui.yes", "gui.proceed", "selectWorld.create");
+
+    /**
+     * Ana menu: Minecraft'in orijinal ana menusunun uzerine tamamen kendi
+     * tasarimimizi cizer (koyu zemin, logo, kahverengi-turuncu dugmeler).
+     */
+    private static void themeTitleScreen(Screen screen, int sw, int sh) {
+        List<ButtonWidget> menu = new ArrayList<>();
+        for (ClickableWidget cw : new ArrayList<>(Screens.getButtons(screen))) {
+            if (cw.getClass() != ButtonWidget.class) {
+                cw.setY(-200); // dil / erisilebilirlik gibi ikonlu dugmeleri gizle
+                continue;
+            }
+            ButtonWidget b = (ButtonWidget) cw;
+            if (keyOf(b).equals("menu.online")) {
+                b.setY(-200); // Realms dugmesini gizle
+                continue;
+            }
+            menu.add(b);
+        }
+        if (menu.isEmpty()) return;
+        menu.sort(Comparator.comparingInt(ButtonWidget::getY));
+
+        final float ls = Math.min(1.0f, (sh * 0.34f) / XlaxLogo.TEX_H);
+        final boolean showLogo = ls >= 0.35f;
+        final int lw = showLogo ? XlaxLogo.width(ls) : 0;
+        final int lh = showLogo ? XlaxLogo.height(ls) : 0;
+        int btnW = Math.min(200, sw - 40);
+        int btnH = 20, gap = 4;
+        int blockH = menu.size() * (btnH + gap) - gap;
+        int headH = showLogo ? lh + 16 : 30;
+        int top = Math.max(8, (sh - (headH + blockH)) / 2);
+        final int logoX = (sw - lw) / 2;
+        final int logoY = top;
+        int by = top + headH;
+
+        Map<ButtonWidget, Look> looks = new LinkedHashMap<>();
+        for (int i = 0; i < menu.size(); i++) {
+            ButtonWidget b = menu.get(i);
+            b.setX((sw - btnW) / 2);
+            b.setY(by + i * (btnH + gap));
+            b.setWidth(btnW);
+            Look look = i == 0 ? Look.PRIMARY
+                    : (keyOf(b).equals("menu.quit") ? Look.DANGER : Look.NORMAL);
+            looks.put(b, look);
+        }
+
+        ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+            TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+            ctx.fillGradient(0, 0, sw, sh, 0xFF2A1F15, 0xFF120D09);
+            ctx.fill(0, 0, sw, 3, ORANGE);
+            ctx.fill(0, sh - 3, sw, sh, ORANGE);
+
+            if (showLogo) {
+                XlaxLogo.draw(ctx, logoX, logoY, ls);
+            } else {
+                Text brand = Text.literal("XLAX").formatted(Formatting.BOLD);
+                ctx.drawTextWithShadow(tr, brand, sw / 2 - tr.getWidth(brand) / 2, top + 8, ORANGE);
+            }
+
+            Text left = Text.literal("Xlax MC  " + VERSION);
+            Text right = Text.literal("Minecraft 1.21.11");
+            ctx.drawTextWithShadow(tr, left, 8, sh - 16, MUTED);
+            ctx.drawTextWithShadow(tr, right, sw - tr.getWidth(right) - 8, sh - 16, MUTED);
+
+            for (Map.Entry<ButtonWidget, Look> e : looks.entrySet()) {
+                skin(ctx, e.getKey(), mx, my, e.getValue(), true);
+            }
+        });
+    }
 
     /**
      * ESC > Ayarlar ekranini ayni kahverengi-turuncu temayla yeniden boyar.
