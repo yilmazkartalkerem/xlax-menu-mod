@@ -27,6 +27,7 @@ public class XlaxClient implements ClientModInitializer {
     public static final String VERSION = "v1.0.0";
     public static final List<String> CREDITS = List.of("Kurucu: Kertfless", "", "Geliştiriciler: Kertfless / Bibaskanapolion");
 
+    // Renk paleti (sicak kahverengi + turuncu)
     public static final int BG = 0xFF1C1712;
     public static final int EDGE = 0xFF3B3027;
     public static final int GOLD = 0xFFC99A4B;
@@ -89,7 +90,8 @@ public class XlaxClient implements ClientModInitializer {
                     + (game.isEmpty() ? 0 : 12 + rows * 24 + 6)
                     + (opts != null ? 32 : 0) + 8 + 20 + pad;
             int panelH = Math.max(hLeft, 164);
-            int headH = 22;
+            boolean showLogo = h >= panelH + 52;
+            int headH = showLogo ? 40 : 22;
             int py = Math.max(headH + 2, (h - panelH) / 2 + headH / 2);
             int lx = x0 + pad;
             int rx = rx0 + pad;
@@ -153,19 +155,26 @@ public class XlaxClient implements ClientModInitializer {
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
                 TextRenderer tr = MinecraftClient.getInstance().textRenderer;
 
+                // ust serit
                 ctx.drawTextWithShadow(tr, Text.literal("Oyun duraklatıldı"), x0, py - 16, MUTED);
-                Text brand = Text.literal("XLAX").formatted(Formatting.BOLD);
-                ctx.drawTextWithShadow(tr, brand, x0 + total / 2 - tr.getWidth(brand) / 2, py - 16, ORANGE);
+                if (showLogo) {
+                    XlaxLogo.draw(ctx, x0 + total / 2 - XlaxLogo.W / 2, py - XlaxLogo.H - 4);
+                } else {
+                    Text brand = Text.literal("XLAX").formatted(Formatting.BOLD);
+                    ctx.drawTextWithShadow(tr, brand, x0 + total / 2 - tr.getWidth(brand) / 2, py - 16, ORANGE);
+                }
                 Text back = Text.literal("Oyuna dön");
                 int bw2 = tr.getWidth(back);
                 ctx.drawTextWithShadow(tr, back, x0 + total - bw2, py - 16, MUTED);
                 box(ctx, x0 + total - bw2 - 28, py - 19, 24, 13, BTN_EDGE, BTN);
                 ctx.drawTextWithShadow(tr, Text.literal("ESC"), x0 + total - bw2 - 25, py - 16, TEXT);
 
+                // paneller
                 box(ctx, x0, py, leftPW, panelH, EDGE, BG);
                 box(ctx, rx0, py, rightPW, panelH, EDGE, BG);
                 ctx.fill(lx, discY - 6, lx + leftW, discY - 5, EDGE);
 
+                // oyuncu bilgisi
                 ctx.drawTextWithShadow(tr, Text.literal(playerName).formatted(Formatting.BOLD), rx, py + pad + 14, TEXT);
                 ctx.drawTextWithShadow(tr, Text.literal("Xlax"), rx, py + pad + 26, MUTED);
                 Text ver = Text.literal(VERSION);
@@ -182,6 +191,7 @@ public class XlaxClient implements ClientModInitializer {
         });
     }
 
+    /** Kosesi kirik (piksel) cerceveli kutu. */
     public static void box(DrawContext ctx, int x, int y, int w, int h, int edge, int fill) {
         ctx.fill(x + 1, y, x + w - 1, y + h, edge);
         ctx.fill(x, y + 1, x + w, y + h - 1, edge);
@@ -207,7 +217,7 @@ public class XlaxClient implements ClientModInitializer {
         boolean hov = b.active && mx >= x && mx < x + w && my >= y && my < y + h;
         int edge, fill, text;
         switch (look) {
-            case PRIMARY -> { edge = ORANGE_EDGE; fill = hov ? ORANGE_HOV : ORANGE; text = 0xFF2A1405; }
+            case PRIMARY -> { edge = ORANGE_EDGE; fill = hov ? ORANGE_HOV : ORANGE; text = 0xFFFFFFFF; }
             case DANGER -> { edge = hov ? RED : 0xFF7A3036; fill = hov ? 0xFF3A1A1C : 0xFF281416; text = RED; }
             default -> { edge = hov ? HOV_EDGE : BTN_EDGE; fill = hov ? BTN_HOV : BTN; text = hov ? TEXT_HOV : TEXT; }
         }
@@ -216,6 +226,7 @@ public class XlaxClient implements ClientModInitializer {
         TextRenderer tr = MinecraftClient.getInstance().textRenderer;
         int ty = y + (h - 8) / 2;
         if (look == Look.PRIMARY) {
+            // sol tarafta kucuk ok
             int ay = y + h / 2;
             ctx.fill(x + 9, ay - 4, x + 10, ay + 4, text);
             ctx.fill(x + 10, ay - 3, x + 11, ay + 3, text);
@@ -223,7 +234,7 @@ public class XlaxClient implements ClientModInitializer {
             ctx.fill(x + 12, ay - 1, x + 13, ay + 1, text);
             ctx.drawTextWithShadow(tr, b.getMessage(), x + 20, ty, text);
             box(ctx, x + w - 30, y + (h - 14) / 2, 24, 14, ORANGE_EDGE, 0xFFD9610F);
-            ctx.drawTextWithShadow(tr, Text.literal("ESC"), x + w - 27, ty, 0xFF2A1405);
+            ctx.drawTextWithShadow(tr, Text.literal("ESC"), x + w - 27, ty, 0xFFFFFFFF);
         } else {
             ctx.drawTextWithShadow(tr, b.getMessage(), x + 8, ty, text);
         }
