@@ -67,8 +67,10 @@ public class XlaxInfoScreen extends Screen {
         TextRenderer tr = MinecraftClient.getInstance().textRenderer;
         long t = System.currentTimeMillis();
 
+        // zemin
         ctx.fillGradient(0, 0, this.width, this.height, 0xFA140E09, 0xFA261A11);
 
+        // ust ve alt seritte kayan isik
         int barH = 3;
         ctx.fill(0, 0, this.width, barH, XlaxClient.ORANGE);
         ctx.fill(0, this.height - barH, this.width, this.height, XlaxClient.ORANGE);
@@ -83,6 +85,7 @@ public class XlaxInfoScreen extends Screen {
         int contentH = 34 + 16 + people.size() * (cardH + gap) + lines.size() * 14;
         int y = Math.max(14, (this.height - contentH) / 2 - 8);
 
+        // baslik: harf araligi acik
         StringBuilder spaced = new StringBuilder();
         for (int i = 0; i < heading.length(); i++) {
             spaced.append(heading.charAt(i));
@@ -96,9 +99,49 @@ public class XlaxInfoScreen extends Screen {
                 this.width / 2 - tr.getWidth(subtitle) / 2, y + 22, XlaxClient.MUTED);
         y += 48;
 
+        // kartlar (sirayla kayarak gelir)
         for (int i = 0; i < people.size(); i++) {
             Person pr = people.get(i);
             double prog = Math.max(0, Math.min(1, (t - openedAt - 120 - i * 110L) / 300.0));
             double e = 1 - Math.pow(1 - prog, 3);
             int offX = (int) ((1 - e) * 36);
-            int cx = (this.width -
+            int cx = (this.width - cardW) / 2 + offX;
+            boolean hov = e > 0.95 && mx >= cx && mx < cx + cardW && my >= y && my < y + cardH;
+
+            ctx.fill(cx + 2, y + 2, cx + cardW + 2, y + cardH + 2, alpha(0x66000000, e));
+            XlaxClient.box(ctx, cx, y, cardW, cardH,
+                    alpha(hov ? XlaxClient.HOV_EDGE : XlaxClient.BTN_EDGE, e),
+                    alpha(hov ? XlaxClient.BTN_HOV : XlaxClient.BTN, e));
+
+            int as = cardH - 10;
+            int ax = cx + 5, ay = y + 5;
+            ctx.fill(ax, ay, ax + as, ay + as, alpha(pr.color(), e));
+            ctx.fill(ax, ay + as - 3, ax + as, ay + as, alpha(0x40000000, e));
+            String initial = pr.name().substring(0, 1).toUpperCase();
+            if (e > 0.1) {
+                ctx.drawCenteredTextWithShadow(tr, Text.literal(initial).formatted(Formatting.BOLD),
+                        ax + as / 2, ay + (as - 8) / 2, 0xFFFFFFFF);
+                ctx.drawTextWithShadow(tr, Text.literal(pr.name()).formatted(Formatting.BOLD),
+                        ax + as + 8, y + 7, XlaxClient.TEXT);
+                ctx.drawTextWithShadow(tr, Text.literal(pr.role()), ax + as + 8, y + 19, XlaxClient.MUTED);
+
+                int tw = tr.getWidth(pr.tag());
+                int chipX = cx + cardW - tw - 16;
+                int chipY = y + (cardH - 14) / 2;
+                XlaxClient.box(ctx, chipX, chipY, tw + 10, 14, pr.color(), alpha(0xFF1C1712, 1));
+                ctx.drawTextWithShadow(tr, Text.literal(pr.tag()), chipX + 5, chipY + 3, pr.color());
+            }
+            y += cardH + gap;
+        }
+
+        for (String line : lines) {
+            ctx.drawCenteredTextWithShadow(tr, Text.literal(line), this.width / 2, y, XlaxClient.TEXT);
+            y += 14;
+        }
+
+        ctx.drawCenteredTextWithShadow(tr, Text.literal("Xlax MC  " + XlaxClient.VERSION),
+                this.width / 2, this.height - 52, XlaxClient.MUTED);
+
+        XlaxClient.skin(ctx, back, mx, my, XlaxClient.Look.NORMAL, true);
+    }
+}
