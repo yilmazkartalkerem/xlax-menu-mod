@@ -2,7 +2,7 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "xlaxmenu:montserrat-extrabold.ttf",
+      "file": "xlaxmenu:dmsans-regular.ttf",
       "shift": [0.0, 0.0],
       "size": 9.0,
       "oversample": 8.0
