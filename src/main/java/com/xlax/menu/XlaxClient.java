@@ -7,6 +7,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -18,6 +20,7 @@ import net.minecraft.client.gui.widget.TextWidget;
 import net.minecraft.text.Text;
 import net.minecraft.text.TranslatableTextContent;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 
 import java.net.URI;
@@ -54,6 +57,16 @@ public class XlaxClient implements ClientModInitializer {
     /** Logonun alt kismi kac GUI birimi paneller (ve "Oyuna Don" butonu) arkasina girsin. */
     private static final int LOGO_OVERLAP = 12;
 
+    // Ana menu arka plan videosu: 161 kare, 10 kare/sn, her sayfada 16 kare (4x4), kare 480x270
+    private static final int BG_FRAMES = 161;
+    private static final int BG_FPS = 10;
+    private static final Identifier[] BG_SHEETS = new Identifier[11];
+    static {
+        for (int i = 0; i < BG_SHEETS.length; i++) {
+            BG_SHEETS[i] = Identifier.of("xlaxmenu", "textures/gui/bg/sheet_" + i + ".png");
+        }
+    }
+
     public enum Look { NORMAL, PRIMARY, ACCENT, DANGER }
 
     record Label(String text, int x, int y) {}
@@ -62,6 +75,10 @@ public class XlaxClient implements ClientModInitializer {
     public void onInitializeClient() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof XlaxInfoScreen) return;
+            if (screen instanceof DeathScreen) {
+                themeDeathScreen(screen);
+                return;
+            }
             if (screen instanceof TitleScreen) {
                 themeTitleScreen(screen, w, h);
                 return;
@@ -328,6 +345,54 @@ public class XlaxClient implements ClientModInitializer {
     private static final Set<String> ACCENT_KEYS = Set.of(
             "lanServer.start", "gui.done", "gui.yes", "gui.proceed", "selectWorld.create");
 
+    /** Tum ekrani kaplayan, bitince basa saran arka plan videosu. */
+    private static void drawVideoBackground(DrawContext ctx, int sw, int sh) {
+        long ms = Util.getMeasuringTimeMs();
+        int frame = (int) ((ms * BG_FPS / 1000L) % BG_FRAMES);
+        int sheet = frame / 16, idx = frame % 16;
+        int iw = 476, ih = 266; // karenin icinden 2'ser piksel pay birakilir (komsu kareye tasmasin)
+        float screenAspect = (float) sw / sh;
+        float cellAspect = (float) iw / ih;
+        int rw, rh;
+        if (screenAspect >= cellAspect) {
+            rw = iw;
+            rh = Math.max(1, Math.round(iw / screenAspect));
+        } else {
+            rh = ih;
+            rw = Math.max(1, Math.round(ih * screenAspect));
+        }
+        int u = (idx % 4) * 480 + 2 + (iw - rw) / 2;
+        int v = (idx / 4) * 270 + 2 + (ih - rh) / 2;
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, BG_SHEETS[sheet], 0, 0, (float) u, (float) v,
+                sw, sh, rw, rh, 1920, 1080);
+        ctx.fill(0, 0, sw, sh, 0x66000000); // yazilar okunsun diye hafif karart
+    }
+
+    /** Olum ekrani: sol ust kosegen cikan cizgiler yavasca doner. */
+    private static void themeDeathScreen(Screen screen) {
+        ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+            int sw = s.width, sh = s.height;
+            ctx.fill(0, 0, sw, sh, 0x40180A06);
+            double t = Util.getMeasuringTimeMs() / 1000.0;
+            float range = (float) (Math.PI / 2 + 0.2);
+            int count = 8;
+            float gap = range / count;
+            float base = (float) (t * 0.05); // yavas donus
+            int len = (int) Math.hypot(sw, sh) + 20;
+            for (int i = 0; i < count; i++) {
+                float a = ((base + i * gap) % range) - 0.1f;
+                boolean thick = (i % 2 == 0);
+                int wdt = thick ? 4 : 2;
+                int col = thick ? 0x40F2711C : 0x30FFB070;
+                ctx.getMatrices().pushMatrix();
+                ctx.getMatrices().rotate(a);
+                ctx.fill(0, -wdt / 2, len, wdt - wdt / 2, col);
+                ctx.getMatrices().popMatrix();
+            }
+        });
+        themeGenericScreen(screen);
+    }
+
     /**
      * Ana menu: Minecraft'in orijinal ana menusunun uzerine tamamen kendi
      * tasarimimizi cizer (koyu zemin, logo, kahverengi-turuncu dugmeler).
@@ -375,9 +440,14 @@ public class XlaxClient implements ClientModInitializer {
             looks.put(b, look);
         }
 
+        try {
+            for (Identifier id : BG_SHEETS) MinecraftClient.getInstance().getTextureManager().getTexture(id);
+        } catch (Exception ignored) {
+        }
+
         ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
             TextRenderer tr = MinecraftClient.getInstance().textRenderer;
-            ctx.fillGradient(0, 0, sw, sh, 0xFF2A1F15, 0xFF120D09);
+            drawVideoBackground(ctx, sw, sh);
             ctx.fill(0, 0, sw, 3, ORANGE);
             ctx.fill(0, sh - 3, sw, sh, ORANGE);
 
