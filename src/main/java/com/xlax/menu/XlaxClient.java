@@ -238,6 +238,11 @@ public class XlaxClient implements ClientModInitializer {
         });
     }
 
+    /** Duz yazili dugme mi? (Minecraft 1.21.11 dugmeleri ButtonWidget'in alt sinifi; ikonlu kare dugmeler 20 genislikte). */
+    private static boolean isPlainButton(ClickableWidget cw) {
+        return cw instanceof ButtonWidget && cw.getWidth() > 20;
+    }
+
     /** Kosesi kirik (piksel) cerceveli kutu. */
     public static void box(DrawContext ctx, int x, int y, int w, int h, int edge, int fill) {
         ctx.fill(x + 1, y, x + w - 1, y + h, edge);
@@ -329,19 +334,21 @@ public class XlaxClient implements ClientModInitializer {
      */
     private static void themeTitleScreen(Screen screen, int sw, int sh) {
         List<ButtonWidget> menu = new ArrayList<>();
+        List<ClickableWidget> hide = new ArrayList<>();
         for (ClickableWidget cw : new ArrayList<>(Screens.getButtons(screen))) {
-            if (cw.getClass() != ButtonWidget.class) {
-                cw.setY(-200); // dil / erisilebilirlik gibi ikonlu dugmeleri gizle
+            if (!isPlainButton(cw)) {
+                hide.add(cw); // dil / erisilebilirlik gibi ikonlu dugmeleri gizle
                 continue;
             }
             ButtonWidget b = (ButtonWidget) cw;
             if (keyOf(b).equals("menu.online")) {
-                b.setY(-200); // Realms dugmesini gizle
+                hide.add(b); // Realms dugmesini gizle
                 continue;
             }
             menu.add(b);
         }
-        if (menu.isEmpty()) return;
+        if (menu.isEmpty()) return; // hicbir sey bulunamazsa orijinal menuye dokunma
+        for (ClickableWidget cw : hide) cw.setY(-200);
         menu.sort(Comparator.comparingInt(ButtonWidget::getY));
 
         final float ls = Math.min(1.0f, (sh * 0.34f) / XlaxLogo.TEX_H);
@@ -480,7 +487,7 @@ public class XlaxClient implements ClientModInitializer {
         List<ClickableWidget> btns = new ArrayList<>();
         for (ClickableWidget cw : Screens.getButtons(screen)) {
             if (cw instanceof TextWidget) continue;
-            if (cw.getClass() == ButtonWidget.class || cw instanceof CyclingButtonWidget<?>) {
+            if (isPlainButton(cw) || cw instanceof CyclingButtonWidget<?>) {
                 if (cw.getY() >= 0) btns.add(cw);
             } else {
                 return false; // slider, yazi kutusu, liste vb. varsa dokunma
@@ -524,7 +531,7 @@ public class XlaxClient implements ClientModInitializer {
         ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
             for (ClickableWidget cw : new ArrayList<>(Screens.getButtons(s))) {
                 if (!cw.visible || cw.getY() < 0 || cw instanceof TextWidget) continue;
-                if (cw.getClass() == ButtonWidget.class || cw instanceof CyclingButtonWidget<?>) {
+                if (isPlainButton(cw) || cw instanceof CyclingButtonWidget<?>) {
                     skin(ctx, cw, mx, my,
                             ACCENT_KEYS.contains(keyOf(cw)) ? Look.ACCENT : Look.NORMAL, true);
                 }
