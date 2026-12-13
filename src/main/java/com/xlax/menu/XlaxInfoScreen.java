@@ -26,7 +26,7 @@ public class XlaxInfoScreen extends Screen {
         return new XlaxInfoScreen(parent, "YAPIMCILAR", "Xlax MC'yi hayata geçirenler",
                 List.of(
                         new Person("Kertfless", "Kurucu & Geliştirici", "KURUCU", XlaxClient.ORANGE),
-                        new Person("Bibaskanapolion", "Geliştirici", "GELİŞTİRİCİ", XlaxClient.HOV_EDGE)),
+                        new Person("Bibaskanapolion", "Kurucu", "KURUCU", XlaxClient.ORANGE)),
                 List.of());
     }
 
